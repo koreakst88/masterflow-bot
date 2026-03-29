@@ -1,4 +1,5 @@
 import * as dotenv from 'dotenv'
+import * as http from 'http'
 import { Telegraf } from 'telegraf'
 import { handleBroadcastCallback, handleBroadcastText, startBroadcast } from './handlers/broadcast'
 import { handleDeveloper } from './handlers/developer'
@@ -8,12 +9,14 @@ import { handleStart } from './handlers/start'
 dotenv.config()
 
 const botToken = process.env.BOT_TOKEN
+const webhookUrl = process.env.WEBHOOK_URL?.trim()
 
 if (!botToken) {
   throw new Error('BOT_TOKEN is required')
 }
 
 const bot = new Telegraf(botToken)
+const port = Number(process.env.PORT || 3000)
 
 async function setupCommands() {
   await bot.telegram.setMyCommands([
@@ -52,8 +55,32 @@ bot.on('text', async (ctx, next) => {
 
 async function main() {
   await setupCommands()
+
+  if (webhookUrl) {
+    const webhookPath = new URL(webhookUrl).pathname || '/telegram/webhook'
+    await bot.telegram.setWebhook(webhookUrl)
+
+    const webhookHandler = bot.webhookCallback(webhookPath)
+    const server = http.createServer((req, res) => {
+      const requestPath = new URL(req.url || '/', 'http://localhost').pathname
+
+      if (req.method === 'POST' && requestPath === webhookPath) {
+        void webhookHandler(req, res)
+        return
+      }
+
+      res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' })
+      res.end('Masterflow bot is running')
+    })
+
+    server.listen(port, () => {
+      console.log(`Masterflow bot started in webhook mode on port ${port}`)
+    })
+    return
+  }
+
   await bot.launch()
-  console.log('Masterflow bot started')
+  console.log('Masterflow bot started in polling mode')
 }
 
 main().catch((error) => {
