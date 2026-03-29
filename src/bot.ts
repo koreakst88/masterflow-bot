@@ -1,6 +1,7 @@
 import * as dotenv from 'dotenv'
 import { Telegraf } from 'telegraf'
 import { handleBroadcastCallback, handleBroadcastText, startBroadcast } from './handlers/broadcast'
+import { handleDeveloper } from './handlers/developer'
 import { handleHelp } from './handlers/help'
 import { handleStart } from './handlers/start'
 
@@ -19,11 +20,13 @@ async function setupCommands() {
     { command: 'start', description: 'Главное меню' },
     { command: 'broadcast', description: 'Рассылка по шаблону' },
     { command: 'help', description: 'Инструкция' },
+    { command: 'developer', description: 'Связаться с разработчиком' },
   ])
 }
 
 bot.start(handleStart)
 bot.command('help', handleHelp)
+bot.command('developer', handleDeveloper)
 bot.command('broadcast', startBroadcast)
 
 bot.on('callback_query', async (ctx) => {
